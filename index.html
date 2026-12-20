@@ -223,7 +223,7 @@ let route=null,routeLine=null,destM=null,dest=null,stepI=0,spoke={},lastRe=0,sT;
 const fmt=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')+' km';
 $('q').oninput=e=>{clearTimeout(sT);const v=e.target.value.trim();if(v.length<3){$('results').style.display='none';return}sT=setTimeout(()=>search(v),500)};
 $('q').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(sT);search(e.target.value.trim())}};
-async function search(v){if(document.activeElement!==$('q'))return;let u='https://photon.komoot.io/api/?limit=6&bbox=-74,-34,-34,6&q='+encodeURIComponent(v);
+async function search(v){if(document.body.classList.contains('pl')||document.body.classList.contains('pv')||document.body.classList.contains('navi'))return;let u='https://photon.komoot.io/api/?limit=6&bbox=-74,-34,-34,6&q='+encodeURIComponent(v);
   if(pos)u+=`&lat=${pos[0]}&lon=${pos[1]}`;
   try{let j;try{j=await(await fetch(u)).json()}catch(e){
       const n=await(await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=br&q='+encodeURIComponent(v))).json();
@@ -235,7 +235,7 @@ async function search(v){if(document.activeElement!==$('q'))return;let u='https:
       const sub=[p.district||p.locality,p.city,p.state].filter(Boolean).join(' • ');
       el.innerHTML=`<b>${t}</b><span>${sub}</span>`;
       el.onclick=()=>{clearTimeout(sT);r.style.display='none';document.body.classList.remove('srch');$('q').value=t;$('q').blur();showPlace(f.geometry.coordinates[1],f.geometry.coordinates[0],t,sub)};r.appendChild(el)});
-    if(document.activeElement===$('q'))r.style.display='block'}catch(e){toast('Erro na busca, verifique a internet')}}
+    r.style.display='block';document.body.classList.add('srch')}catch(e){toast('Erro na busca, verifique a internet')}}
 function getPos(){return new Promise((ok,no)=>{if(pos)return ok(pos);navigator.geolocation.getCurrentPosition(p=>ok([p.coords.latitude,p.coords.longitude]),no,{enableHighAccuracy:true,timeout:15000})})}
 async function goTo(lat,lon,name){dest={lat,lon,name};
   if(destM)map.removeLayer(destM);destM=L.marker([lat,lon]).addTo(map).bindPopup(name);
@@ -280,7 +280,7 @@ function navTick(lat,lon){
 function endNav(){route=null;document.body.className='';if(routeLine)map.removeLayer(routeLine);if(destM)map.removeLayer(destM);routeLine=destM=null;$('q').value=''}
 $('tStop').onclick=()=>{endNav();toast('Rota encerrada')};
 map.on('click',()=>{$('results').style.display='none';$('q').blur()});
-$('q').onfocus=()=>document.body.classList.add('srch');
+$('q').onfocus=()=>{document.body.classList.add('srch');if(/pl|pv/.test(document.body.className))endNav()};
 $('q').addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==$('q')){document.body.classList.remove('srch');$('results').style.display='none'}},250));
 async function setWake(on){try{if(on&&cfg.wake)wake=await navigator.wakeLock.request('screen');else if(wake){wake.release();wake=null}}catch(e){}}
 $('go').onclick=function(){
