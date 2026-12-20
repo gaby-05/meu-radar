@@ -15,6 +15,7 @@
 html,body{margin:0;height:100%;font-family:Outfit,system-ui,sans-serif;background:var(--bg);color:var(--txt);overflow:hidden}
 #map{position:absolute;inset:0;z-index:0}
 .leaflet-container{background:#0b1220}
+.leaflet-tile-pane{filter:invert(1) hue-rotate(200deg) brightness(.9) contrast(.9) saturate(.6)}
 .glass{background:var(--card);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.45)}
 /* topo */
 #top{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;z-index:10;display:flex;gap:10px;align-items:center}
@@ -34,7 +35,7 @@ html,body{margin:0;height:100%;font-family:Outfit,system-ui,sans-serif;backgroun
 #gauge.over #spd{color:var(--stop)}
 #recenter{position:absolute;right:12px;bottom:calc(220px + env(safe-area-inset-bottom));z-index:10}
 /* alerta */
-#alert{position:absolute;top:calc(84px + env(safe-area-inset-top));left:12px;right:12px;z-index:20;border-radius:22px;padding:14px 16px;display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#ff4d6d,#c9184a);box-shadow:0 12px 40px rgba(255,77,109,.5);transform:translateY(-160%);transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
+#alert{position:absolute;top:calc(84px + env(safe-area-inset-top));left:12px;right:12px;z-index:20;border-radius:22px;padding:14px 16px;display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#ff4d6d,#c9184a);box-shadow:0 12px 40px rgba(255,77,109,.5);transform:translateY(calc(-100% - 140px));transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
 #alert.show{transform:none}
 #sign{width:58px;height:58px;border-radius:50%;background:#fff;border:6px solid #e11d48;color:#111;display:grid;place-items:center;font-weight:800;font-size:20px;flex:none}
 #alert b{font-size:22px;display:block}
@@ -124,7 +125,7 @@ const $=id=>document.getElementById(id);
 const ls={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const cfg=Object.assign({dist:500,voice:true,vib:true,wake:true},ls.get('cfg',{}));
 const map=L.map('map',{zoomControl:false,attributionControl:true}).setView([-23.55,-46.63],12);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'© OpenStreetMap © CARTO'}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 let radars=ls.get('cache',[]),mine=ls.get('meus',[]),layer=L.layerGroup().addTo(map);
 let me=null,pos=null,watch=null,lastFetch=null,alerted={},nAlerts=0,km=0,prev=null,wake=null,follow=true;
 const icon=(c,t)=>L.divIcon({className:'',html:`<div class="${c}">${t||''}</div>`,iconSize:[26,26],iconAnchor:[13,13]});
