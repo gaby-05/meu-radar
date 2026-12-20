@@ -95,19 +95,36 @@ input[type=range]{width:130px;accent-color:var(--go)}
 body.navi #top,body.navi #sheet{display:none}body.navi #nav,body.navi #trip{display:flex}
 body.navi #alert{top:calc(112px + env(safe-area-inset-top))}
 body.navi #gauge,body.navi #recenter{bottom:calc(100px + env(safe-area-inset-bottom))}
+.sheet2{position:absolute;left:0;right:0;bottom:0;z-index:12;border-radius:26px 26px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:none}
+body.pl #place,body.pv #prev{display:block}body.pl #sheet,body.pv #sheet{display:none}
+.ph{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.ph b{font-size:21px;display:block}.ph span{color:var(--mut);font-size:13px}
+.x{border:none;background:rgba(255,255,255,.08);color:var(--txt);width:36px;height:36px;border-radius:50%;font-size:15px;flex:none;cursor:pointer}
+.pb{display:flex;gap:10px;margin-top:16px}
+.btn{flex:1;border:1px solid var(--line);border-radius:30px;padding:13px;font:700 15px Outfit,sans-serif;background:rgba(255,255,255,.06);color:var(--txt);cursor:pointer}
+.btn.pri{background:var(--go);color:#062b20;border:none}
+.fromto{font-size:15px;padding:4px 0;display:flex;align-items:center;gap:10px}
+.d1,.d2{width:11px;height:11px;border-radius:50%;flex:none}.d1{background:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.3)}.d2{background:var(--stop)}
+.vt{margin-top:14px}.vt b{font-size:26px;color:var(--go)}.vt span{font-size:17px;color:var(--mut)}.vs{font-size:13px;color:var(--mut)}
+.car{width:44px;height:44px;transition:transform .5s linear;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
 #toast{position:absolute;left:50%;bottom:calc(240px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;z-index:40;padding:10px 16px;border-radius:14px;font-size:14px;transition:.3s;pointer-events:none;white-space:nowrap}
 #toast.show{opacity:1;transform:translateX(-50%)}
 </style></head><body>
 <div id="map"></div>
 
 <div id="top">
-  <div id="brand" class="glass"><div id="logo">📡</div><div style="flex:1;min-width:0"><input id="q" placeholder="Para onde vamos?" autocomplete="off" enterkeyhint="search"><span id="stxt"><i class="dot"></i>Monitoramento parado</span></div></div>
+  <div id="brand" class="glass"><div id="logo">🔍</div><div style="flex:1;min-width:0"><input id="q" placeholder="Para onde vamos?" autocomplete="off" enterkeyhint="search"><span id="stxt"><i class="dot"></i>Monitoramento parado</span></div></div>
   <div id="results" class="glass"></div>
   <div class="iconbtn glass" id="openCfg">⚙️</div>
 </div>
 
 <div id="nav"><div id="navArrow">↑</div><div style="flex:1;min-width:0"><b id="navDist">--</b><span id="navTxt">Calculando rota...</span></div></div>
 <div id="trip" class="glass"><div><b id="tEta">--</b><span id="tInfo">--</span></div><button id="tStop">✕ Encerrar</button></div>
+<div id="place" class="glass sheet2"><div class="ph"><div style="min-width:0"><b id="pName">--</b><span id="pSub"></span></div><button class="x" id="pClose">✕</button></div>
+<div class="pb"><button class="btn pri" id="pRoute">↱ Rotas</button><button class="btn" id="pGo">▲ Iniciar</button></div></div>
+<div id="prev" class="glass sheet2"><div class="ph"><div style="min-width:0"><div class="fromto"><i class="d1"></i>Seu local</div><div class="fromto"><i class="d2"></i><span id="vTo">--</span></div></div><button class="x" id="vClose">✕</button></div>
+<div class="vt"><b id="vTime">--</b> <span id="vKm">--</span></div><div class="vs" id="vEta">--</div>
+<div class="pb"><button class="btn pri" id="vGo">▲ Iniciar</button></div></div>
 <div id="alert"><div id="sign">--</div><div style="flex:1"><b id="adist">Radar a 0 m</b><span id="asub">Reduza a velocidade</span><div id="bar"><i></i></div></div></div>
 
 <div id="gauge" class="glass"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle id="arc" cx="50" cy="50" r="44" fill="none" stroke="#22d3a0" stroke-width="6" stroke-linecap="round" stroke-dasharray="276" stroke-dashoffset="276" transform="rotate(-90 50 50)" style="transition:.4s"/></svg><div><div id="spd">0</div><small>km/h</small></div></div>
@@ -175,11 +192,32 @@ function check(lat,lon,kmh){let n=null,nd=1e9;all().forEach(r=>{const x=d(lat,lo
 function onPos(p){const{latitude:lat,longitude:lon,speed}=p.coords,kmh=Math.max(0,Math.round((speed||0)*3.6));pos=[lat,lon];
   $('spd').textContent=kmh;$('arc').style.strokeDashoffset=276-276*Math.min(kmh,140)/140;
   if(prev){const s=d(prev[0],prev[1],lat,lon);if(s<500){km+=s/1000;$('sKm').textContent=km.toFixed(1)}}prev=pos;
-  if(!me){me=L.marker(pos,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[22,22],iconAnchor:[11,11]}),zIndexOffset:1000}).addTo(map);map.setView(pos,15)}
-  else{me.setLatLng(pos);if(follow)map.panTo(pos)}
+  if(p.coords.heading!=null&&!isNaN(p.coords.heading)&&kmh>3)head=p.coords.heading;else if(hp&&d(hp[0],hp[1],lat,lon)>8)head=brg(hp,pos);
+  if(!hp||d(hp[0],hp[1],lat,lon)>8)hp=pos;
+  if(!me){me=L.marker(pos,{icon:L.divIcon({className:'',html:CAR,iconSize:[44,44],iconAnchor:[22,22]}),zIndexOffset:1000}).addTo(map);map.setView(pos,15)}
+  else{me.setLatLng(pos);if(follow)map.panTo(pos,{animate:true,duration:.8})}
+  const ce=me.getElement()&&me.getElement().querySelector('.car');if(ce)ce.style.transform='rotate('+head+'deg)';
   if(!lastFetch||d(lat,lon,lastFetch.lat,lastFetch.lon)>25000)fetchR(lat,lon);
-  check(lat,lon,kmh);if(route)navTick(lat,lon)}
+  check(lat,lon,kmh);if(route&&document.body.classList.contains('navi'))navTick(lat,lon)}
 // ===== BUSCA + GPS =====
+let head=0,hp=null;
+const CAR='<svg class="car" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="rgba(34,211,160,.22)"/><path d="M22 5 L33 36 L22 30 L11 36 Z" fill="#22d3a0" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>';
+function brg(a,b){const r=Math.PI/180,y=Math.sin((b[1]-a[1])*r)*Math.cos(b[0]*r),x=Math.cos(a[0]*r)*Math.sin(b[0]*r)-Math.sin(a[0]*r)*Math.cos(b[0]*r)*Math.cos((b[1]-a[1])*r);return(Math.atan2(y,x)/r+360)%360}
+function showPlace(lat,lon,name,sub){dest={lat,lon,name};if(destM)map.removeLayer(destM);
+  destM=L.marker([lat,lon]).addTo(map);map.flyTo([lat,lon],16);$('pName').textContent=name;$('pSub').textContent=sub||'';document.body.className='pl'}
+async function previewRoute(){let p;try{p=await getPos()}catch(e){return toast('Permita o acesso à localização')}
+  if(!me)navigator.geolocation.getCurrentPosition(onPos,()=>{});
+  toast('Calculando rota...');await calcRoute(p[0],p[1]);if(!route)return;
+  map.fitBounds(L.latLngBounds(route.pts),{paddingTopLeft:[30,90],paddingBottomRight:[30,280]});
+  $('vTo').textContent=dest.name;const m=Math.round(route.duration/60);
+  $('vTime').textContent=m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min';$('vKm').textContent='('+fmt(route.distance)+')';
+  $('vEta').textContent='Chegada às '+new Date(Date.now()+route.duration*1000).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  document.body.className='pv';follow=false}
+async function startNav(){if(!route){await previewRoute();if(!route)return}
+  if(watch===null)$('go').click();document.body.className='navi';follow=true;if(pos)map.setView(pos,17);
+  say(instr(route.steps[0])+(route.steps[1]?'. Depois, '+instr(route.steps[1]):''))}
+$('pRoute').onclick=previewRoute;$('pGo').onclick=startNav;$('vGo').onclick=startNav;
+$('pClose').onclick=$('vClose').onclick=()=>{endNav()};
 let route=null,routeLine=null,destM=null,dest=null,stepI=0,spoke={},lastRe=0,sT;
 const fmt=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')+' km';
 $('q').oninput=e=>{clearTimeout(sT);const v=e.target.value.trim();if(v.length<3){$('results').style.display='none';return}sT=setTimeout(()=>search(v),500)};
@@ -195,7 +233,7 @@ async function search(v){let u='https://photon.komoot.io/api/?limit=6&bbox=-74,-
       const t=p.street?(p.name&&p.name!==p.street?p.name:p.street+(p.housenumber?', '+p.housenumber:'')):(p.name||'Local');
       const sub=[p.district||p.locality,p.city,p.state].filter(Boolean).join(' • ');
       el.innerHTML=`<b>${t}</b><span>${sub}</span>`;
-      el.onclick=()=>{r.style.display='none';$('q').value=t;$('q').blur();goTo(f.geometry.coordinates[1],f.geometry.coordinates[0],t)};r.appendChild(el)});
+      el.onclick=()=>{r.style.display='none';$('q').value=t;$('q').blur();showPlace(f.geometry.coordinates[1],f.geometry.coordinates[0],t,sub)};r.appendChild(el)});
     r.style.display='block'}catch(e){toast('Erro na busca, verifique a internet')}}
 function getPos(){return new Promise((ok,no)=>{if(pos)return ok(pos);navigator.geolocation.getCurrentPosition(p=>ok([p.coords.latitude,p.coords.longitude]),no,{enableHighAccuracy:true,timeout:15000})})}
 async function goTo(lat,lon,name){dest={lat,lon,name};
@@ -210,7 +248,7 @@ async function calcRoute(lat,lon){lastRe=Date.now();
     if(routeLine)map.removeLayer(routeLine);
     routeLine=L.layerGroup([L.polyline(route.pts,{color:'#0e7a5d',weight:11,opacity:.6}),L.polyline(route.pts,{color:'#22d3a0',weight:6})]).addTo(map);
     updTrip(route.distance,route.duration);showStep(route.steps[1]||route.steps[0],route.steps[0].distance);
-    if(!Object.keys(spoke).length)say(instr(route.steps[0])+'. '+(route.steps[1]?'Depois, '+instr(route.steps[1]):''))}
+    if(!Object.keys(spoke).length)if(document.body.classList.contains('navi'))say(instr(route.steps[0])+'. '+(route.steps[1]?'Depois, '+instr(route.steps[1]):''))}
   catch(e){toast('Erro ao calcular rota')}}
 const ord=['primeira','segunda','terceira','quarta','quinta','sexta'];
 function instr(s){const m=s.maneuver,mod=m.modifier||'',rua=s.name?(' na '+s.name):'',em=s.name?(' em '+s.name):'';
@@ -238,7 +276,7 @@ function navTick(lat,lon){
   if(dn<400&&dn>150&&!spoke[stepI+'f']){spoke[stepI+'f']=1;say('Em '+fmt(dn).replace(' m',' metros').replace(' km',' quilômetros')+', '+instr(nx))}
   if(dn<40&&!spoke[stepI+'n']){spoke[stepI+'n']=1;say(instr(nx))}
   if(dn<25){if(nx.maneuver.type==='arrive'){endNav();say('Você chegou ao destino');toast('🏁 Você chegou!');return}stepI++}}
-function endNav(){route=null;document.body.classList.remove('navi');if(routeLine)map.removeLayer(routeLine);if(destM)map.removeLayer(destM);routeLine=destM=null;$('q').value=''}
+function endNav(){route=null;document.body.className='';if(routeLine)map.removeLayer(routeLine);if(destM)map.removeLayer(destM);routeLine=destM=null;$('q').value=''}
 $('tStop').onclick=()=>{endNav();toast('Rota encerrada')};
 map.on('click',()=>$('results').style.display='none');
 async function setWake(on){try{if(on&&cfg.wake)wake=await navigator.wakeLock.request('screen');else if(wake){wake.release();wake=null}}catch(e){}}
@@ -250,7 +288,7 @@ $('go').onclick=function(){
   this.classList.add('on');this.innerHTML='<span class="ic">■</span>Parar';$('brand').classList.add('on');$('stxt').innerHTML='<i class="dot"></i>Monitorando radares';
   say('Monitoramento iniciado');setWake(true)};
 map.on('dragstart',()=>follow=false);
-$('recenter').onclick=()=>{follow=true;if(pos)map.setView(pos,15);else toast('Toque em Iniciar primeiro')};
+$('recenter').onclick=()=>{follow=true;if(pos)map.setView(pos,route?17:16);else{toast('Buscando sua localização...');navigator.geolocation.getCurrentPosition(p=>{onPos(p);map.setView(pos,16)},()=>toast('Permita o acesso à localização'),{enableHighAccuracy:true,timeout:15000})}};
 map.on('contextmenu',e=>{const v=prompt('Novo radar aqui. Limite (km/h):','60');if(v===null)return;
   mine.push({lat:e.latlng.lat,lon:e.latlng.lng,max:parseInt(v)||null,mine:true});ls.set('meus',mine);draw();toast('Radar adicionado')});
 // config
