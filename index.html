@@ -108,6 +108,11 @@ body.srch #gauge,body.srch #recenter,body.srch #sheet,body.srch #place,body.srch
 .d1,.d2{width:11px;height:11px;border-radius:50%;flex:none}.d1{background:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.3)}.d2{background:var(--stop)}
 .vt{margin-top:14px}.vt b{font-size:26px;color:var(--go)}.vt span{font-size:17px;color:var(--mut)}.vs{font-size:13px;color:var(--mut)}
 .car{width:44px;height:44px;transition:transform .5s linear;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
+body.pip #top,body.pip #sheet,body.pip #trip,body.pip #recenter,body.pip #place,body.pip #prev,body.pip #results,body.pip .leaflet-control-attribution{display:none!important}
+body.pip #nav{top:4px;left:4px;right:4px;padding:6px 8px;border-radius:10px;gap:6px}body.pip #navArrow{width:30px;height:30px;font-size:18px;border-radius:8px}
+body.pip #navDist{font-size:15px}body.pip #navTxt{font-size:11px}
+body.pip #gauge{left:4px;bottom:4px!important;width:56px;height:56px}body.pip #spd{font-size:18px}
+body.pip #alert{top:auto!important;bottom:4px;left:64px;right:4px;padding:6px 8px;border-radius:10px;gap:6px}body.pip #sign{width:30px;height:30px;border-width:3px;font-size:12px}body.pip #alert b{font-size:13px}body.pip #alert span,body.pip #bar{display:none}
 #toast{position:absolute;left:50%;bottom:calc(240px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;z-index:40;padding:10px 16px;border-radius:14px;font-size:14px;transition:.3s;pointer-events:none;white-space:nowrap}
 #toast.show{opacity:1;transform:translateX(-50%)}
 </style></head><body>
@@ -285,11 +290,11 @@ $('q').addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==$
 async function setWake(on){try{if(on&&cfg.wake)wake=await navigator.wakeLock.request('screen');else if(wake){wake.release();wake=null}}catch(e){}}
 $('go').onclick=function(){
   if(watch!==null){if(route)endNav();navigator.geolocation.clearWatch(watch);watch=null;this.classList.remove('on');this.innerHTML='<span class="ic">▶</span>Iniciar';
-    $('brand').classList.remove('on');$('stxt').innerHTML='<i class="dot"></i>Monitoramento parado';$('alert').classList.remove('show');setWake(false);return}
+    $('brand').classList.remove('on');$('stxt').innerHTML='<i class="dot"></i>Monitoramento parado';$('alert').classList.remove('show');setWake(false);try{window.AndroidTTS&&AndroidTTS.bg(false)}catch(e){};return}
   if(!navigator.geolocation)return toast('GPS não disponível');
   watch=navigator.geolocation.watchPosition(onPos,()=>toast('Permita o acesso à localização'),{enableHighAccuracy:true,maximumAge:2000});
   this.classList.add('on');this.innerHTML='<span class="ic">■</span>Parar';$('brand').classList.add('on');$('stxt').innerHTML='<i class="dot"></i>Monitorando radares';
-  say('Monitoramento iniciado');setWake(true)};
+  say('Monitoramento iniciado');setWake(true);try{window.AndroidTTS&&AndroidTTS.bg(true)}catch(e){}};
 map.on('dragstart',()=>follow=false);
 $('recenter').onclick=()=>{follow=true;if(pos)map.setView(pos,route?17:16);else{toast('Buscando sua localização...');navigator.geolocation.getCurrentPosition(p=>{onPos(p);map.setView(pos,16)},()=>toast('Permita o acesso à localização'),{enableHighAccuracy:true,timeout:15000})}};
 map.on('contextmenu',e=>{const v=prompt('Novo radar aqui. Limite (km/h):','60');if(v===null)return;
