@@ -160,7 +160,7 @@ async function fetchR(lat,lon){lastFetch={lat,lon};toast('Buscando radares...');
     radars=j.elements.map(e=>({lat:e.lat,lon:e.lon,max:parseInt(e.tags&&e.tags.maxspeed)||null}));ls.set('cache',radars);toast(radars.length+' radares encontrados')}
   catch(e){toast('Sem conexão — usando radares salvos')}
   draw()}
-function say(t){if(cfg.voice)try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';speechSynthesis.speak(u)}catch(e){}}
+function say(t){if(cfg.voice&&window.AndroidTTS){try{AndroidTTS.speak(t)}catch(e){}return}if(cfg.voice)try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';speechSynthesis.speak(u)}catch(e){}}
 function buzz(){if(cfg.vib)try{navigator.vibrate([250,100,250])}catch(e){}}
 function check(lat,lon,kmh){let n=null,nd=1e9;all().forEach(r=>{const x=d(lat,lon,r.lat,r.lon);if(x<nd){nd=x;n=r}});
   $('sNext').textContent=n?(nd<1000?Math.round(nd)+' m':(nd/1000).toFixed(1)+' km'):'--';
