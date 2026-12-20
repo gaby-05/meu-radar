@@ -184,12 +184,15 @@ let route=null,routeLine=null,destM=null,dest=null,stepI=0,spoke={},lastRe=0,sT;
 const fmt=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')+' km';
 $('q').oninput=e=>{clearTimeout(sT);const v=e.target.value.trim();if(v.length<3){$('results').style.display='none';return}sT=setTimeout(()=>search(v),500)};
 $('q').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(sT);search(e.target.value.trim())}};
-async function search(v){let u='https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=6&countrycodes=br&accept-language=pt-BR&q='+encodeURIComponent(v);
-  if(pos)u+=`&viewbox=${pos[1]-1},${pos[0]+1},${pos[1]+1},${pos[0]-1}`;
+async function search(v){let u='https://photon.komoot.io/api/?limit=6&bbox=-74,-34,-34,6&q='+encodeURIComponent(v);
+  if(pos)u+=`&lat=${pos[0]}&lon=${pos[1]}`;
   try{const j=await(await fetch(u)).json();const r=$('results');r.innerHTML='';
-    if(!j.length){r.innerHTML='<div><span>Nenhum endereço encontrado</span></div>'}
-    j.forEach(p=>{const el=document.createElement('div'),n=p.display_name.split(',');el.innerHTML=`<b>${n[0]}</b><span>${n.slice(1,4).join(',')}</span>`;
-      el.onclick=()=>{r.style.display='none';$('q').value=n[0];$('q').blur();goTo(+p.lat,+p.lon,n[0])};r.appendChild(el)});
+    if(!j.features.length){r.innerHTML='<div><span>Nenhum endereço encontrado</span></div>'}
+    j.features.forEach(f=>{const p=f.properties,el=document.createElement('div');
+      const t=p.street?(p.name&&p.name!==p.street?p.name:p.street+(p.housenumber?', '+p.housenumber:'')):(p.name||'Local');
+      const sub=[p.district||p.locality,p.city,p.state].filter(Boolean).join(' • ');
+      el.innerHTML=`<b>${t}</b><span>${sub}</span>`;
+      el.onclick=()=>{r.style.display='none';$('q').value=t;$('q').blur();goTo(f.geometry.coordinates[1],f.geometry.coordinates[0],t)};r.appendChild(el)});
     r.style.display='block'}catch(e){toast('Erro na busca, verifique a internet')}}
 function getPos(){return new Promise((ok,no)=>{if(pos)return ok(pos);navigator.geolocation.getCurrentPosition(p=>ok([p.coords.latitude,p.coords.longitude]),no,{enableHighAccuracy:true,timeout:15000})})}
 async function goTo(lat,lon,name){dest={lat,lon,name};
