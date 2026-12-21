@@ -211,7 +211,7 @@ const CAR='<svg class="car" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" f
 function brg(a,b){const r=Math.PI/180,y=Math.sin((b[1]-a[1])*r)*Math.cos(b[0]*r),x=Math.cos(a[0]*r)*Math.sin(b[0]*r)-Math.sin(a[0]*r)*Math.cos(b[0]*r)*Math.cos((b[1]-a[1])*r);return(Math.atan2(y,x)/r+360)%360}
 function showPlace(lat,lon,name,sub){dest={lat,lon,name};if(destM)map.removeLayer(destM);
   destM=L.marker([lat,lon]).addTo(map);map.flyTo([lat,lon],16);$('pName').textContent=name;$('pSub').textContent=sub||'';document.body.className='pl'}
-async function previewRoute(){let p;try{p=await getPos()}catch(e){return toast('Permita o acesso à localização')}
+async function previewRoute(){let p;try{p=await getPos()}catch(e){return geoErr(e)}
   if(!me)navigator.geolocation.getCurrentPosition(onPos,()=>{});
   toast('Calculando rota...');await calcRoute(p[0],p[1]);if(!route)return;
   map.fitBounds(L.latLngBounds(route.pts),{paddingTopLeft:[30,90],paddingBottomRight:[30,280]});
@@ -241,10 +241,11 @@ async function search(v){if(document.body.classList.contains('pl')||document.bod
       el.innerHTML=`<b>${t}</b><span>${sub}</span>`;
       el.onclick=()=>{clearTimeout(sT);r.style.display='none';document.body.classList.remove('srch');$('q').value=t;$('q').blur();showPlace(f.geometry.coordinates[1],f.geometry.coordinates[0],t,sub)};r.appendChild(el)});
     r.style.display='block';document.body.classList.add('srch')}catch(e){toast('Erro na busca, verifique a internet')}}
+function geoErr(e){toast(e&&e.code===1?'Permita o acesso à localização':e&&e.code===2?'Ligue o GPS (localização) do celular':'Procurando sinal de GPS...')}
 function getPos(){return new Promise((ok,no)=>{if(pos)return ok(pos);navigator.geolocation.getCurrentPosition(p=>ok([p.coords.latitude,p.coords.longitude]),no,{enableHighAccuracy:true,timeout:15000})})}
 async function goTo(lat,lon,name){dest={lat,lon,name};
   if(destM)map.removeLayer(destM);destM=L.marker([lat,lon]).addTo(map).bindPopup(name);
-  let p;try{p=await getPos()}catch(e){return toast('Permita o acesso à localização')}
+  let p;try{p=await getPos()}catch(e){return geoErr(e)}
   if(watch===null)$('go').click();
   await calcRoute(p[0],p[1]);document.body.classList.add('navi');follow=true;map.setView(p,17)}
 async function calcRoute(lat,lon){lastRe=Date.now();
@@ -292,11 +293,11 @@ $('go').onclick=function(){
   if(watch!==null){if(route)endNav();navigator.geolocation.clearWatch(watch);watch=null;this.classList.remove('on');this.innerHTML='<span class="ic">▶</span>Iniciar';
     $('brand').classList.remove('on');$('stxt').innerHTML='<i class="dot"></i>Monitoramento parado';$('alert').classList.remove('show');setWake(false);try{window.AndroidTTS&&AndroidTTS.bg(false)}catch(e){};return}
   if(!navigator.geolocation)return toast('GPS não disponível');
-  watch=navigator.geolocation.watchPosition(onPos,()=>toast('Permita o acesso à localização'),{enableHighAccuracy:true,maximumAge:2000});
+  watch=navigator.geolocation.watchPosition(onPos,geoErr,{enableHighAccuracy:true,maximumAge:3000,timeout:30000});
   this.classList.add('on');this.innerHTML='<span class="ic">■</span>Parar';$('brand').classList.add('on');$('stxt').innerHTML='<i class="dot"></i>Monitorando radares';
   say('Monitoramento iniciado');setWake(true);try{window.AndroidTTS&&AndroidTTS.bg(true)}catch(e){}};
 map.on('dragstart',()=>follow=false);
-$('recenter').onclick=()=>{follow=true;if(pos)map.setView(pos,route?17:16);else{toast('Buscando sua localização...');navigator.geolocation.getCurrentPosition(p=>{onPos(p);map.setView(pos,16)},()=>toast('Permita o acesso à localização'),{enableHighAccuracy:true,timeout:15000})}};
+$('recenter').onclick=()=>{follow=true;if(pos)map.setView(pos,route?17:16);else{toast('Buscando sua localização...');navigator.geolocation.getCurrentPosition(p=>{onPos(p);map.setView(pos,16)},geoErr,{enableHighAccuracy:true,timeout:15000})}};
 map.on('contextmenu',e=>{const v=prompt('Novo radar aqui. Limite (km/h):','60');if(v===null)return;
   mine.push({lat:e.latlng.lat,lon:e.latlng.lng,max:parseInt(v)||null,mine:true});ls.set('meus',mine);draw();toast('Radar adicionado')});
 // config

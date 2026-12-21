@@ -21,12 +21,15 @@ public class MainActivity extends Activity{
   w.addJavascriptInterface(new Voz(),"AndroidTTS");w.setWebViewClient(new WebViewClient());
   w.setWebChromeClient(new WebChromeClient(){
    @Override public void onGeolocationPermissionsShowPrompt(String o,GeolocationPermissions.Callback c){
-    if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED)c.invoke(o,true,true);
+    if(temLoc())c.invoke(o,true,true);
     else{cb=c;org=o;requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},1);}}});
   if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED)
    requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},1);
-  if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},2);
+  else pedirNotif();
   w.loadUrl("https://gaby-05.github.io/meu-radar/");}
- @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){if(cb!=null){cb.invoke(org,g.length>0&&g[0]==0,true);cb=null;}}
+ boolean temLoc(){return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==0||checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==0;}
+ void pedirNotif(){if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},2);}
+ @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){if(r!=1)return;boolean ok=temLoc();
+  if(cb!=null){cb.invoke(org,ok,true);cb=null;}else if(ok)w.reload();pedirNotif();}
  @Override public void onBackPressed(){if(w.canGoBack())w.goBack();else super.onBackPressed();}
  @Override protected void onDestroy(){stopService(new Intent(this,BgService.class));if(tts!=null)tts.shutdown();super.onDestroy();}}
